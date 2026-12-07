@@ -32,6 +32,10 @@ checkpoints/
 
 # ---------- 数据与向量库 ----------
 data/raw/
+
+# 数据产物：保留目录结构（.gitkeep），忽略里面生成的文件
+data/output/*
+!data/output/.gitkeep
 *.parquet
 *.sqlite
 *.sqlite3

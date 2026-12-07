@@ -1,8 +1,25 @@
 [project]
 name = "llm-app-learning"
 version = "0.1.0"
+description = "大模型应用开发学习仓库"
+readme = "README.md"
 requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
     "openai>=3.64.0",
 ]
+authors = [
+    {name = "AIlearner332",email = "353955582+AIlearner332@users.noreply.github.com"}
+]
+# 装成命令行工具后，可以直接敲 llm-app（等价于 python -m llm_app）
+[project.scripts]
+llm-app = "llm_app.__main__:main"
+
+# src 布局必须声明构建后端，uv sync 时会把本包以「可编辑模式」装进 .venv
+[build-system]
+requires = ["uv_build>=0.13.10,<0.14.0"]
+build-backend = "uv_build"
+
+# 告诉 uv_build：包名是 llm_app（而不是从项目名 llm-app-learning 推导出的 llm_app_learning）
+[tool.uv.build-backend]
+module-name = "llm_app"
