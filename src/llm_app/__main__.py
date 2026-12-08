@@ -25,7 +25,7 @@ PRICE_IN = 2.0 / 1_000_000
 PRICE_OUT = 8.0 / 1_000_000
 
 
-def parse_args(argv=None) -> argparse.Namespace:
+def parse_args(argv: list[str] | None=None) -> argparse.Namespace:
     """解析命令行参数。不传 argv 时读 sys.argv（方便测试）。"""
     p = argparse.ArgumentParser(
         prog="llm-app",
@@ -38,7 +38,7 @@ def parse_args(argv=None) -> argparse.Namespace:
     return p.parse_args(argv)
 
 
-def main(argv=None) -> int:
+def main(argv: list[str] | None=None) -> int:
     args = parse_args(argv)
 
     if not args.input.exists():
@@ -48,7 +48,7 @@ def main(argv=None) -> int:
     
     rows = read_reviews(args.input)
     done = load_done(args.output)
-    pending = [r for r in rows if r["review_id"] not in done]
+    pending = [r for r in rows if r.review_id not in done]
 
     print(f"输入文件：{args.input.name}   共 {len(rows)} 条")
     if done:
@@ -73,21 +73,21 @@ def main(argv=None) -> int:
     f, writer = open_writer(args.output)
     try:
         for i, row in enumerate(pending, 1):
-            text = (row.get("review_text") or "").strip()
+            text = row.review_text.strip()
             tag = f"[{i:>2}/{len(pending)}]"
 
             if not text:
-                print(f"{tag} 跳过（评论为空）{row['review_id']}")
+                print(f"{tag} 跳过（评论为空）{row.review_id}")
                 continue
 
             try:
                 label, ti, to = classify(client, text)
             except Exception as e:  # noqa: BLE001
-                print(f"{tag} 放弃 {row['review_id']}：{e}")
+                print(f"{tag} 放弃 {row.review_id}：{e}")
                 failed += 1
                 continue
 
-            writer.writerow([row["review_id"], row.get("product", ""), text, label])
+            writer.writerow([row.review_id, row.product, text, label])
             f.flush()  # 立刻落盘：中途崩了也不丢已完成的
 
             tokens_in += ti

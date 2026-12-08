@@ -8,6 +8,8 @@ import sys
 import time
 
 from openai import OpenAI
+from typing import Any,cast
+from openai.types.chat import ChatCompletion
 
 DEFAULT_TIMEOUT = 60
 MAX_RETRY = 3
@@ -30,7 +32,7 @@ def make_client() -> OpenAI:
     )
 
 
-def call_with_retry(client: OpenAI, **kwargs):
+def call_with_retry(client: OpenAI, **kwargs: Any) -> ChatCompletion:
     """调用 chat.completions.create，失败按 2/4/8 秒退避重试。
 
     用 **kwargs 透传参数，这样调用方想传什么就传什么，本模块不需要知道细节。
@@ -38,7 +40,7 @@ def call_with_retry(client: OpenAI, **kwargs):
     last_err = None
     for attempt in range(1, MAX_RETRY + 1):
         try:
-            return client.chat.completions.create(**kwargs)
+            return cast(ChatCompletion,client.chat.completions.create(**kwargs))
         except Exception as e:  # noqa: BLE001
             last_err = e
             wait = 2**attempt

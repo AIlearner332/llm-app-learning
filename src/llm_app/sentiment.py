@@ -4,6 +4,7 @@
 """
 
 from .client import call_with_retry
+from openai import OpenAI
 
 MODEL = "deepseek-flash"
 LABELS = ("正面", "负面", "中性")
@@ -24,7 +25,7 @@ SYSTEM_PROMPT = (
 )
 
 
-def classify(client, text: str) -> tuple[str, int, int]:
+def classify(client: OpenAI, text: str) -> tuple[str, int, int]:
     """给一条评论分类。
 
     返回 (标签, 输入tokens, 输出tokens)。
@@ -42,6 +43,7 @@ def classify(client, text: str) -> tuple[str, int, int]:
     )
 
     usage = resp.usage
+    assert usage is not None,"API 响应里缺少 usage 字段"
     raw = (resp.choices[0].message.content or "").strip()
     for label in LABELS:
         if label in raw:

@@ -23,3 +23,15 @@ build-backend = "uv_build"
 # 告诉 uv_build：包名是 llm_app（而不是从项目名 llm-app-learning 推导出的 llm_app_learning）
 [tool.uv.build-backend]
 module-name = "llm_app"
+
+[dependency-groups]
+dev = [
+    "mypy>=2.4.1",
+]
+
+[tool.mypy]
+python_version = "3.12"
+disallow_untyped_defs = true
+disallow_incomplete_defs = true
+warn_return_any = true
+warn_unused_configs = true

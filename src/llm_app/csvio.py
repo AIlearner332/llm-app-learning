@@ -6,18 +6,20 @@
 
 import csv
 from pathlib import Path
+from typing import TextIO,Any
+from .models import Review,LabeledReview
 
 OUTPUT_COLUMNS = ["review_id", "product", "review_text", "sentiment"]
 
 
-def read_reviews(path: Path) -> list[dict]:
+def read_reviews(path: Path) -> list[Review]:
     """读输入 CSV。
 
     encoding="utf-8-sig" 会自动去掉 Excel / WPS 写入的 BOM，
     否则第一列列名会变成 \ufeffreview_id，后面所有取值都错位。
     """
     with path.open(encoding="utf-8-sig", newline="") as f:
-        return list(csv.DictReader(f))
+        return [Review(**row) for row in csv.DictReader(f)]
 
 
 def load_done(path: Path) -> set[str]:
@@ -28,10 +30,10 @@ def load_done(path: Path) -> set[str]:
     if not path.exists():
         return set()
     with path.open(encoding="utf-8-sig", newline="") as f:
-        return {row["review_id"] for row in csv.DictReader(f) if row.get("review_id")}
+        return {LabeledReview(**row).review_id for row in csv.DictReader(f)}
 
 
-def open_writer(path: Path):
+def open_writer(path: Path) -> tuple[TextIO,Any]:
     """以追加模式打开输出文件，返回 (文件对象, 写入器)。
 
     文件不存在时会自动写表头。用完必须 close（调用方用 try/finally 保证）。
