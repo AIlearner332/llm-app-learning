@@ -13,6 +13,7 @@ from pathlib import Path
 from .client import make_client
 from .csvio import finish_with_bom, load_done, open_writer, read_reviews
 from .sentiment import LABELS, classify
+from .errors import LLMError,AuthError,InsufficientBalanceError,RateLimitError,NetworkError
 
 # __file__ = .../src/llm_app/__main__.py
 # parents[0]=llm_app  parents[1]=src  parents[2]=仓库根
@@ -71,6 +72,7 @@ def main(argv: list[str] | None=None) -> int:
     failed = 0
 
     f, writer = open_writer(args.output)
+    stopped = False
     try:
         for i, row in enumerate(pending, 1):
             text = row.review_text.strip()
@@ -82,7 +84,19 @@ def main(argv: list[str] | None=None) -> int:
 
             try:
                 label, ti, to = classify(client, text)
-            except Exception as e:  # noqa: BLE001
+            except AuthError as e:
+                print(f"{tag}认证失败，停止整批{str(e)}")
+                stopped = True
+                break
+            except InsufficientBalanceError as e:
+                print(f"{tag}余额不足，停止整批{str(e)}")
+                stopped = True
+                break
+            except (NetworkError,RateLimitError) as e:
+                print(f"{tag}网络或限流失败，停止整批{str(e)}")
+                stopped = True
+                break
+            except LLMError as e:  # noqa: BLE001
                 print(f"{tag} 放弃 {row.review_id}：{e}")
                 failed += 1
                 continue
@@ -103,13 +117,13 @@ def main(argv: list[str] | None=None) -> int:
 
     cost = tokens_in * PRICE_IN + tokens_out * PRICE_OUT
     print("\n" + "=" * 52)
-    print(f"成功 {len(pending) - failed} 条，失败 {failed} 条")
+    print(f"成功 {sum(counts.values())} 条，失败 {failed} 条")
     print("分类统计：" + "  ".join(f"{k} {v}" for k, v in counts.items() if v))
     print(f"tokens  ：输入 {tokens_in}，输出 {tokens_out}")
     print(f"估算成本：{cost:.6f} 元")
     print(f"结果文件：{args.output}")
     print("=" * 52)
-    return 0
+    return 1 if stopped else 0
 
 
 if __name__ == "__main__":

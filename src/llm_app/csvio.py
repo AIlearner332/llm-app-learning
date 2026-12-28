@@ -55,5 +55,5 @@ def finish_with_bom(path: Path) -> None:
     """
     if not path.exists():
         return
-    content = path.read_text(encoding="utf-8")
+    content = path.read_text(encoding="utf-8-sig")
     path.write_text(content, encoding="utf-8-sig")
