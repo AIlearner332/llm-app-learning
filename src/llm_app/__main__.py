@@ -85,15 +85,15 @@ def main(argv: list[str] | None=None) -> int:
             try:
                 label, ti, to = classify(client, text)
             except AuthError as e:
-                print(f"{tag}认证失败，停止整批{str(e)}")
+                print(f"{tag}认证失败，停止整批：{str(e)}")
                 stopped = True
                 break
             except InsufficientBalanceError as e:
-                print(f"{tag}余额不足，停止整批{str(e)}")
+                print(f"{tag}余额不足，停止整批：{str(e)}")
                 stopped = True
                 break
             except (NetworkError,RateLimitError) as e:
-                print(f"{tag}网络或限流失败，停止整批{str(e)}")
+                print(f"{tag}网络或限流失败，停止整批：{str(e)}")
                 stopped = True
                 break
             except LLMError as e:  # noqa: BLE001
