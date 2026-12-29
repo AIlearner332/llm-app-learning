@@ -17,7 +17,10 @@ from openai import (
     AuthenticationError as OpenAIAuthenticationError,
     RateLimitError as OpenAIRateLimitError
 )
+import logging
 
+
+logger = logging.getLogger(__name__)
 DEFAULT_TIMEOUT = 60
 MAX_RETRY = 3
 
@@ -67,7 +70,7 @@ def call_with_retry(client: OpenAI, **kwargs: Any) -> ChatCompletion:
             if attempt == MAX_RETRY:    #如果是最后一轮重试，直接抛出
                 raise err from e
             wait = 2**attempt
-            print(f"    第 {attempt} 次失败：{type(err).__name__}，{wait} 秒后重试")
+            logger.warning(" 第 %d 次失败：%s，%d 秒后重试", attempt, type(err).__name__, wait)
             time.sleep(wait)
     # 正常不会走到这里：第 MAX_RETRY 轮必定已经 raise
     # 这行是给 mypy 看的（它不会推理「循环一定会 raise」）

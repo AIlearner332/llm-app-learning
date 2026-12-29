@@ -14,6 +14,10 @@ from .client import make_client
 from .csvio import finish_with_bom, load_done, open_writer, read_reviews
 from .sentiment import LABELS, classify
 from .errors import LLMError,AuthError,InsufficientBalanceError,RateLimitError,NetworkError
+import logging
+
+
+logger = logging.getLogger(__name__)
 
 # __file__ = .../src/llm_app/__main__.py
 # parents[0]=llm_app  parents[1]=src  parents[2]=仓库根
@@ -24,6 +28,22 @@ DEFAULT_OUTPUT = REPO_ROOT / "data" / "output" / "reviews_labeled.csv"
 # deepseek-flash 高峰价：输入 2 元/百万 tokens，输出 8 元/百万
 PRICE_IN = 2.0 / 1_000_000
 PRICE_OUT = 8.0 / 1_000_000
+
+def setup_logging() -> None:
+    fmt = logging.Formatter("%(asctime)s %(levelname)-8s %(name)s: %(message)s", "%H:%M:%S")
+
+    screen = logging.StreamHandler()
+    screen.setFormatter(fmt)
+
+    log_dir = REPO_ROOT / "logs"
+    log_dir.mkdir(exist_ok=True)
+    fh = logging.FileHandler(log_dir / "llm_app.log", encoding="utf-8")
+    fh.setFormatter(fmt)
+
+    logging.basicConfig(level=logging.INFO, handlers=[screen, fh])
+    logging.getLogger("httpx2").setLevel(logging.WARNING)
+
+
 
 
 def parse_args(argv: list[str] | None=None) -> argparse.Namespace:
@@ -40,10 +60,11 @@ def parse_args(argv: list[str] | None=None) -> argparse.Namespace:
 
 
 def main(argv: list[str] | None=None) -> int:
+    setup_logging()
     args = parse_args(argv)
 
     if not args.input.exists():
-        print(f"错误：输入文件不存在：{args.input}")
+        logger.error("错误：输入文件不存在：%s",args.input)
         return 1
 
     
@@ -51,17 +72,17 @@ def main(argv: list[str] | None=None) -> int:
     done = load_done(args.output)
     pending = [r for r in rows if r.review_id not in done]
 
-    print(f"输入文件：{args.input.name}   共 {len(rows)} 条")
+    logger.info("输入文件：%s  共 %d 条",args.input.name,len(rows))
     if done:
-        print(f"已处理 {len(done)} 条，本次只跑剩下 {len(pending)} 条（断点续跑）")
+        logger.info("已处理 %d 条，本次只跑剩下 %d 条（断点续跑）",len(done),len(pending))
     if args.limit > 0:
         pending = pending[: args.limit]
-        print(f"--limit 生效：本次只处理 {len(pending)} 条")
+        logger.info("--limit 生效：本次只处理 %d 条",len(pending))
     if not pending:
-        print("没有待处理的数据。")
+        logger.info("没有待处理的数据。")
         return 0
     if args.dry_run:
-        print(f"将处理 {len(pending)} 条（dry-run，不实际调用 API）")
+        logger.info("将处理 %s 条（dry-run，不实际调用 API）",len(pending))
         return 0
 
     client = make_client()
@@ -79,25 +100,25 @@ def main(argv: list[str] | None=None) -> int:
             tag = f"[{i:>2}/{len(pending)}]"
 
             if not text:
-                print(f"{tag} 跳过（评论为空）{row.review_id}")
+                logger.warning("%s 跳过（评论为空）%s",tag,row.review_id)
                 continue
 
             try:
                 label, ti, to = classify(client, text)
             except AuthError as e:
-                print(f"{tag}认证失败，停止整批：{str(e)}")
+                logger.error("%s 认证失败，停止整批： %s",tag,e)
                 stopped = True
                 break
             except InsufficientBalanceError as e:
-                print(f"{tag}余额不足，停止整批：{str(e)}")
+                logger.error("%s 余额不足，停止整批： %s",tag,e)
                 stopped = True
                 break
             except (NetworkError,RateLimitError) as e:
-                print(f"{tag}网络或限流失败，停止整批：{str(e)}")
+                logger.error("%s 网络或限流失败，停止整批：%s",tag,e)
                 stopped = True
                 break
             except LLMError as e:  # noqa: BLE001
-                print(f"{tag} 放弃 {row.review_id}：{e}")
+                logger.error("%s 放弃 %s：%s", tag, row.review_id, e)
                 failed += 1
                 continue
 
@@ -109,20 +130,20 @@ def main(argv: list[str] | None=None) -> int:
             counts[label] += 1
 
             short = text if len(text) <= 18 else text[:18] + "…"
-            print(f"{tag} {label}  {short}")
+            logger.info("%s %s %s", tag, label, short)
     finally:
         f.close()
 
     finish_with_bom(args.output)
 
     cost = tokens_in * PRICE_IN + tokens_out * PRICE_OUT
-    print("\n" + "=" * 52)
-    print(f"成功 {sum(counts.values())} 条，失败 {failed} 条")
-    print("分类统计：" + "  ".join(f"{k} {v}" for k, v in counts.items() if v))
-    print(f"tokens  ：输入 {tokens_in}，输出 {tokens_out}")
-    print(f"估算成本：{cost:.6f} 元")
-    print(f"结果文件：{args.output}")
-    print("=" * 52)
+    logger.info("="*52)
+    logger.info("成功 %d 条，失败 %d 条",sum(counts.values()),failed)
+    logger.info("分类统计：" + "  ".join(f"{k} {v}" for k, v in counts.items() if v))
+    logger.info("tokens  ：输入 %d，输出 %d",tokens_in,tokens_out)
+    logger.info("估算成本：%.6f 元",cost)
+    logger.info("结果文件：%s",args.output)
+    logger.info("="*52)
     return 1 if stopped else 0
 
 
