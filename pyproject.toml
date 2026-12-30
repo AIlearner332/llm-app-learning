@@ -27,6 +27,7 @@ module-name = "llm_app"
 [dependency-groups]
 dev = [
     "mypy>=2.4.1",
+    "pytest>=9.2.0",
 ]
 
 [tool.mypy]
