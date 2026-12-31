@@ -7,6 +7,7 @@ requires-python = ">=3.12"
 dependencies = [
     "numpy>=2.5.5",
     "openai>=3.64.0",
+    "python-dotenv>=1.2.5",
 ]
 authors = [
     {name = "AIlearner332",email = "353955582+AIlearner332@users.noreply.github.com"}

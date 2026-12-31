@@ -5,8 +5,8 @@
 
 from .client import call_with_retry
 from openai import OpenAI
+from .config import MODEL
 
-MODEL = "deepseek-flash"
 LABELS = ("正面", "负面", "中性")
 
 # prompt 设计的四个要点，每一句都在堵一个口子：

@@ -3,7 +3,6 @@
 这个模块只管「怎么跟模型说话」，不管「说什么」。
 """
 
-import os
 import sys
 import time
 
@@ -18,26 +17,24 @@ from openai import (
     RateLimitError as OpenAIRateLimitError
 )
 import logging
-
+from .config import BASE_URL,DEEPSEEK_API_KEY,MAX_RETRY,TIMEOUT
 
 logger = logging.getLogger(__name__)
-DEFAULT_TIMEOUT = 60
-MAX_RETRY = 3
+
 
 
 def make_client() -> OpenAI:
     """从环境变量读 Key 创建客户端。绝不能把 Key 写死在代码里。"""
-    key = os.environ.get("DEEPSEEK_API_KEY")
-    if not key:
+    if not DEEPSEEK_API_KEY:
         sys.exit(
             "错误：没有读到 DEEPSEEK_API_KEY 环境变量。\n"
             "  1. 确认已经设置过（[Environment]::SetEnvironmentVariable）\n"
             "  2. 确认当前窗口是在设置之后打开的（环境变量是进程启动时的快照）"
         )
     return OpenAI(
-        api_key=key,
-        base_url="https://api.deepseek.com",
-        timeout=DEFAULT_TIMEOUT,
+        api_key=DEEPSEEK_API_KEY,
+        base_url=BASE_URL,
+        timeout=TIMEOUT,
         max_retries=0,  # 关掉 SDK 自带重试，统一交给下面的 call_with_retry
     )
 
